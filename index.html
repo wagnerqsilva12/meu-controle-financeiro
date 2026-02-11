@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance Master Pro - 50/30/20</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #020617; color: #f8fafc; font-family: 'Plus Jakarta Sans', sans-serif; }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); border-radius: 1.5rem; }
+        .input-style { background: #0f172a; border: 1px solid #334155; border-radius: 0.75rem; padding: 0.75rem; color: white; width: 100%; transition: 0.3s; }
+        .input-style:focus { border-color: #3b82f6; outline: none; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2); }
+        .btn-primary { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; padding: 0.8rem; border-radius: 0.75rem; font-weight: bold; transition: 0.3s; }
+        .btn-primary:hover { opacity: 0.9; transform: translateY(-2px); }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        .status-pill { padding: 0.25rem 0.75rem; border-radius: 9999px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; }
+    </style>
+</head>
+<body class="p-4 md:p-8 min-h-screen">
+    <div class="max-w-7xl mx-auto">
+        <header class="flex flex-col md:flex-row justify-between items-center mb-8 gap-6">
+            <div>
+                <h1 class="text-4xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-indigo-500">Finance Pro</h1>
+                <p class="text-slate-400">Gestão Inteligente & Planejamento de Futuro</p>
+            </div>
+            <div class="flex items-center gap-4 glass p-2 px-4">
+                <span class="text-sm font-semibold">Mês de Referência:</span>
+                <input type="month" id="mesReferencia" class="bg-transparent border-none text-blue-400 font-bold focus:ring-0" onchange="carregarTudo()">
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <div class="lg:col-span-3 space-y-6">
+                <div class="glass p-6">
+                    <h2 class="text-lg font-bold mb-4 flex items-center gap-2">💰 Renda Mensal</h2>
+                    <input type="number" id="rendaTotal" class="input-style text-xl font-bold text-emerald-400" placeholder="R$ 0,00" oninput="salvarDados()">
+                </div>
+
+                <div class="glass p-6">
+                    <h2 class="text-lg font-bold mb-4 text-blue-400">📑 Novo Gasto</h2>
+                    <div class="space-y-4">
+                        <input type="text" id="nomeGasto" class="input-style" placeholder="Ex: Aluguel, Netflix...">
+                        <input type="number" id="valorGasto" class="input-style" placeholder="Valor R$">
+                        <select id="categoriaGasto" class="input-style">
+                            <option value="nec">🏠 Necessidade (50%)</option>
+                            <option value="des">🍔 Desejo (30%)</option>
+                            <option value="inv">💎 Investimento (20%)</option>
+                        </select>
+                        <button onclick="adicionarGasto()" class="btn-primary w-full">Adicionar</button>
+                    </div>
+                </div>
+
+                <div class="glass p-6 border-indigo-500/30">
+                    <h2 class="text-lg font-bold mb-4 text-indigo-400">🎯 Nova Meta</h2>
+                    <div class="space-y-4">
+                        <input type="text" id="nomeMeta" class="input-style" placeholder="Ex: Viagem, Carro...">
+                        <input type="number" id="valorMeta" class="input-style" placeholder="Valor Total R$">
+                        <button onclick="adicionarMeta()" class="btn-primary w-full bg-indigo-600">Criar Meta</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-6 space-y-6">
+                <div class="glass p-6">
+                    <h2 class="text-xl font-bold mb-6 flex items-center gap-2">🚀 Seu Progresso</h2>
+                    <div id="containerMetas" class="space-y-6">
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-sm">
+                                <span class="font-bold">🛡️ Reserva de Emergência (6 meses)</span>
+                                <span id="txtReserva" class="text-emerald-400 font-mono text-xs">R$ 0 / R$ 0</span>
+                            </div>
+                            <div class="h-3 bg-slate-800 rounded-full overflow-hidden">
+                                <div id="barReserva" class="h-full bg-emerald-500 transition-all duration-1000" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="glass p-6">
+                        <h3 class="text-xs font-bold text-slate-500 uppercase mb-4">Divisão Atual</h3>
+                        <canvas id="chartRosca" height="200"></canvas>
+                    </div>
+                    <div class="glass p-6 overflow-hidden">
+                        <h3 class="text-xs font-bold text-slate-500 uppercase mb-4">Feedbacks de IA</h3>
+                        <div id="diagnostico" class="space-y-3 custom-scrollbar overflow-y-auto h-[180px]"></div>
+                    </div>
+                </div>
+
+                <div class="glass p-6">
+                    <h2 class="text-lg font-bold mb-4">📋 Lista de Gastos do Mês</h2>
+                    <div id="listaGastos" class="space-y-2 custom-scrollbar max-h-64 overflow-y-auto"></div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-3 space-y-6">
+                <div class="glass p-6 bg-gradient-to-br from-indigo-900/20 to-transparent">
+                    <h2 class="text-lg font-bold mb-4 text-indigo-300">💡 Plano de Ação</h2>
+                    <div id="planoAcao" class="text-sm space-y-4"></div>
+                </div>
+
+                <div class="glass p-6">
+                    <h3 class="text-xs font-bold text-slate-500 uppercase mb-4">Evolução Investimentos</h3>
+                    <canvas id="chartLinha" height="250"></canvas>
+                </div>
+                
+                <div class="flex gap-2">
+                    <button onclick="exportarCSV()" class="w-1/2 p-2 rounded-lg bg-slate-800 text-xs font-bold border border-slate-700 hover:bg-slate-700 transition">EXPORTAR CSV</button>
+                    <button onclick="limparTudo()" class="w-1/2 p-2 rounded-lg bg-red-900/20 text-xs font-bold border border-red-900/50 text-red-400 hover:bg-red-900/40 transition">LIMPAR TUDO</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chartRosca, chartLinha;
+        let gastos = [];
+        let metas = [];
+
+        document.getElementById('mesReferencia').value = new Date().toISOString().substring(0, 7);
+
+        function carregarTudo() {
+            const mes = document.getElementById('mesReferencia').value;
+            const db = JSON.parse(localStorage.getItem('fin_v4_' + mes)) || { renda: 0, gastos: [] };
+            metas = JSON.parse(localStorage.getItem('fin_v4_metas')) || [];
+            
+            document.getElementById('rendaTotal').value = db.renda || "";
+            gastos = db.gastos || [];
+            
+            atualizarUI();
+        }
+
+        function adicionarGasto() {
+            const nome = document.getElementById('nomeGasto').value;
+            const valor = parseFloat(document.getElementById('valorGasto').value);
+            const cat = document.getElementById('categoriaGasto').value;
+            if (!nome || !valor) return;
+            
+            gastos.push({ id: Date.now(), nome, valor, cat });
+            document.getElementById('nomeGasto').value = "";
+            document.getElementById('valorGasto').value = "";
+            salvarDados();
+        }
+
+        function adicionarMeta() {
+            const nome = document.getElementById('nomeMeta').value;
+            const valor = parseFloat(document.getElementById('valorMeta').value);
+            if (!nome || !valor) return;
+            
+            metas.push({ id: Date.now(), nome, valor });
+            document.getElementById('nomeMeta').value = "";
+            document.getElementById('valorMeta').value = "";
+            localStorage.setItem('fin_v4_metas', JSON.stringify(metas));
+            atualizarUI();
+        }
+
+        function removerGasto(id) {
+            gastos = gastos.filter(g => g.id !== id);
+            salvarDados();
+        }
+
+        function removerMeta(id) {
+            metas = metas.filter(m => m.id !== id);
+            localStorage.setItem('fin_v4_metas', JSON.stringify(metas));
+            atualizarUI();
+        }
+
+        function salvarDados() {
+            const mes = document.getElementById('mesReferencia').value;
+            const renda = parseFloat(document.getElementById('rendaTotal').value) || 0;
+            localStorage.setItem('fin_v4_' + mes, JSON.stringify({ renda, gastos }));
+            atualizarUI();
+        }
+
+        function atualizarUI() {
+            const renda = parseFloat(document.getElementById('rendaTotal').value) || 0;
+            const lista = document.getElementById('listaGastos');
+            lista.innerHTML = "";
+            
+            let tot = { nec: 0, des: 0, inv: 0 };
+            gastos.forEach(g => {
+                tot[g.cat] += g.valor;
+                lista.innerHTML += `
+                    <div class="flex justify-between items-center p-3 bg-slate-900/50 rounded-lg border border-slate-800">
+                        <span class="text-sm font-medium">${g.nome}</span>
+                        <div class="flex items-center gap-3">
+                            <span class="status-pill ${g.cat === 'nec' ? 'bg-blue-500/20 text-blue-400' : g.cat === 'des' ? 'bg-yellow-500/20 text-yellow-400' : 'bg-emerald-500/20 text-emerald-400'}">${g.cat}</span>
+                            <span class="font-bold text-sm">R$ ${g.valor.toFixed(2)}</span>
+                            <button onclick="removerGasto(${g.id})" class="text-slate-500 hover:text-red-400">&times;</button>
+                        </div>
+                    </div>`;
+            });
+
+            processarProgresso(tot, renda);
+            processarDiagnostico(tot, renda);
+            renderCharts(tot);
+        }
+
+        function processarProgresso(tot, renda) {
+            // Reserva: 6x Necessidades do mês (ou 50% da renda se não houver gastos)
+            const custoVida = tot.nec > 0 ? tot.nec : (renda * 0.5);
+            const metaReserva = custoVida * 6;
+            
+            // Total Investido Histórico
+            let totalPoupadoTotal = 0;
+            for(let i=0; i<localStorage.length; i++){
+                let k = localStorage.key(i);
+                if(k.startsWith('fin_v4_') && k !== 'fin_v4_metas'){
+                    let d = JSON.parse(localStorage.getItem(k));
+                    totalPoupadoTotal += d.gastos.filter(g => g.cat === 'inv').reduce((s, g) => s + g.valor, 0);
+                }
+            }
+
+            // Barra Reserva
+            const pReserva = Math.min((totalPoupadoTotal / (metaReserva || 1)) * 100, 100);
+            document.getElementById('barReserva').style.width = pReserva + "%";
+            document.getElementById('txtReserva').innerText = `R$ ${totalPoupadoTotal.toFixed(2)} / R$ ${metaReserva.toFixed(2)}`;
+
+            // Outras Metas
+            const container = document.getElementById('containerMetas');
+            // Mantém apenas a reserva e reconstrói as metas
+            const reservaHTML = container.firstElementChild.outerHTML;
+            container.innerHTML = reservaHTML;
+
+            let saldoParaMetas = totalPoupadoTotal - metaReserva;
+            if(saldoParaMetas < 0) saldoParaMetas = 0;
+
+            metas.forEach(m => {
+                const pMeta = Math.min((saldoParaMetas / m.valor) * 100, 100);
+                container.innerHTML += `
+                    <div class="space-y-2">
+                        <div class="flex justify-between text-sm">
+                            <span class="font-bold">🎯 ${m.nome}</span>
+                            <button onclick="removerMeta(${m.id})" class="text-[10px] text-slate-500 uppercase">Remover</button>
+                        </div>
+                        <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div class="h-full bg-indigo-500 transition-all duration-1000" style="width: ${pMeta}%"></div>
+                        </div>
+                        <div class="flex justify-between text-[10px] font-mono text-slate-400">
+                            <span>${pMeta.toFixed(1)}%</span>
+                            <span>Alcançado: R$ ${saldoParaMetas.toFixed(2)} / R$ ${m.valor.toFixed(2)}</span>
+                        </div>
+                    </div>`;
+                saldoParaMetas = Math.max(0, saldoParaMetas - m.valor);
+            });
+        }
+
+        function processarDiagnostico(tot, renda) {
+            const diag = document.getElementById('diagnostico');
+            const plano = document.getElementById('planoAcao');
+            if(!renda) return;
+
+            const pNec = (tot.nec/renda)*100;
+            const pDes = (tot.des/renda)*100;
+            const pInv = (tot.inv/renda)*100;
+
+            let dHTML = "";
+            // Lógica de erros e acertos
+            if(pNec > 50) dHTML += `<div class="p-2 border-l-2 border-red-500 bg-red-500/10 text-[10px]"><b class="block text-red-400">ERRO: NECESSIDADES</b> Você está usando ${pNec.toFixed(1)}% da renda. Corte 10% de assinaturas agora.</div>`;
+            else dHTML += `<div class="p-2 border-l-2 border-emerald-500 bg-emerald-500/10 text-[10px]"><b class="block text-emerald-400">ACERTO: CUSTO DE VIDA</b> Sobrevivência dentro dos 50%. Excelente!</div>`;
+
+            if(pDes > 30) dHTML += `<div class="p-2 border-l-2 border-red-500 bg-red-500/10 text-[10px]"><b class="block text-red-400">ERRO: DESEJOS</b> Lazer em ${pDes.toFixed(1)}%. Adie jantares fora este mês.</div>`;
+            else dHTML += `<div class="p-2 border-l-2 border-emerald-500 bg-emerald-500/10 text-[10px]"><b class="block text-emerald-400">ACERTO: ESTILO DE VIDA</b> Equilíbrio perfeito entre viver e poupar.</div>`;
+
+            diag.innerHTML = dHTML;
+
+            // Plano de Ação
+            const aporte = renda * 0.2;
+            plano.innerHTML = `
+                <div class="p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/20">
+                    <p class="font-bold text-indigo-300 mb-2">Estratégia do Mês:</p>
+                    <p class="leading-relaxed">Aporte sugerido: <b class="text-white font-mono">R$ ${aporte.toFixed(2)}</b>.</p>
+                    <p class="mt-2 text-xs text-slate-400">Dica: Se sobrar mais que os 20%, direcione o excedente para a meta mais próxima para reduzir o tempo em ${Math.floor(Math.random()*3)+1} meses.</p>
+                </div>
+            `;
+        }
+
+        function renderCharts(tot) {
+            if (chartRosca) chartRosca.destroy();
+            chartRosca = new Chart(document.getElementById('chartRosca'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Nec.', 'Des.', 'Inv.'],
+                    datasets: [{ data: [tot.nec, tot.des, tot.inv], backgroundColor: ['#3b82f6', '#f59e0b', '#10b981'], borderWidth: 0, hoverOffset: 10 }]
+                },
+                options: { cutout: '70%', plugins: { legend: { display: false } } }
+            });
+
+            // Linha (Evolução)
+            const meses = []; const valores = [];
+            for (let i = 5; i >= 0; i--) {
+                const d = new Date(); d.setMonth(d.getMonth() - i);
+                const mKey = d.toISOString().substring(0, 7);
+                const data = JSON.parse(localStorage.getItem('fin_v4_' + mKey)) || { gastos: [] };
+                valores.push(data.gastos.filter(g => g.cat === 'inv').reduce((s, g) => s + g.valor, 0));
+                meses.push(mKey.split('-')[1]);
+            }
+            if (chartLinha) chartLinha.destroy();
+            chartLinha = new Chart(document.getElementById('chartLinha'), {
+                type: 'line',
+                data: { labels: meses, datasets: [{ label: 'Investido', data: valores, borderColor: '#6366f1', tension: 0.4, fill: true, backgroundColor: 'rgba(99, 102, 241, 0.1)' }] },
+                options: { scales: { y: { display: false }, x: { grid: { display: false }, ticks: { color: '#475569' } } }, plugins: { legend: { display: false } } }
+            });
+        }
+
+        function exportarCSV() {
+            let csv = "Mês,Categoria,Item,Valor\n";
+            const mes = document.getElementById('mesReferencia').value;
+            gastos.forEach(g => csv += `${mes},${g.cat},${g.nome},${g.valor}\n`);
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = `financas_${mes}.csv`; a.click();
+        }
+
+        function limparTudo() {
+            if(confirm("Deseja apagar TODOS os dados salvos?")) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+
+        window.onload = carregarTudo;
+    </script>
+</body>
+</html>
